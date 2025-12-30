@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plinko Live Interactive</title>
+<style>
+  body { margin:0; background:#111; display:flex; justify-content:center; align-items:center; height:100vh; }
+  canvas { background:#222; border: 2px solid #fff; }
+</style>
+</head>
+<body>
+<canvas id="plinkoCanvas" width="400" height="600"></canvas>
+<script>
+// Plinko setup
+const canvas = document.getElementById('plinkoCanvas');
+const ctx = canvas.getContext('2d');
+
+let balls = [];
+const pegs = [];
+const rows = 10;
+const cols = 9;
+const pegRadius = 5;
+const ballRadius = 8;
+
+// Create pegs
+for(let r=0; r<rows; r++){
+    for(let c=0; c<cols; c++){
+        let x = 50 + c*40 + (r%2)*20;
+        let y = 50 + r*40;
+        pegs.push({x:x, y:y});
+    }
+}
+
+// Draw pegs
+function drawPegs(){
+    ctx.fillStyle = '#fff';
+    pegs.forEach(p=>{
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, pegRadius, 0, Math.PI*2);
+        ctx.fill();
+    });
+}
+
+// Draw balls
+function drawBalls(){
+    ctx.fillStyle = '#0f0';
+    balls.forEach(b=>{
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, ballRadius, 0, Math.PI*2);
+        ctx.fill();
+    });
+}
+
+// Trigger ball (Follow / Gift / Like)
+function triggerBall(type){
+    // type = 'follow', 'gift', 'like' → različite boje ili efekti
+    let color = '#0f0'; // default
+    if(type === 'gift') color = '#ff0';
+    if(type === 'like') color = '#0ff';
+    balls.push({x:200, y:10, vx:Math.random()*2-1, vy:0, color: color});
+}
+
+// Update ball positions
+function updateBalls(){
+    balls.forEach(b=>{
+        b.vy += 0.1; // gravity
+        b.x += b.vx;
+        b.y += b.vy;
+
+        // Collision with pegs
+        pegs.forEach(p=>{
+            let dx = b.x - p.x;
+            let dy = b.y - p.y;
+            let dist = Math.sqrt(dx*dx + dy*dy);
+            if(dist < pegRadius + ballRadius){
+                b.vx += dx*0.05;
+                b.vy -= dy*0.05;
+            }
+        });
+
+        // Floor collision
+        if(b.y + ballRadius > canvas.height){
+            b.y = canvas.height - ballRadius;
+            b.vx = 0;
+            b.vy = 0;
+        }
+    });
+}
+
+// Draw balls with color
+function drawBallsColored(){
+    balls.forEach(b=>{
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, ballRadius, 0, Math.PI*2);
+        ctx.fill();
+    });
+}
+
+// Animation loop
+function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    drawPegs();
+    drawBallsColored();
+    updateBalls();
+    requestAnimationFrame(animate);
+}
+animate();
+
+// Demo: auto drop every 3 sec
+setInterval(()=>triggerBall('like'), 3000); // Like klizač
+setInterval(()=>triggerBall('follow'), 5000); // Follow klizač
+setInterval(()=>triggerBall('gift'), 7000); // Gift klizač
+
+</script>
+</body>
+</html>
